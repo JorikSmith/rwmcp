@@ -125,6 +125,7 @@ rwmcp revoke --all   # отключить всех
 ```env
 READ_ONLY=true           # всем клиентам только чтение
 REDACT_SECRETS=false     # не прятать приватные ключи, креды пользователей и ссылки подписок
+COMPACT_TOOLS=true       # 3 инструмента (search, read, write) вместо отдельного на каждый метод
 REMNAWAVE_API_KEY=...    # если панель закрыта через Caddy с ключом
 REMNAWAVE_COOKIE=...     # если панель закрыта через nginx с secret cookie
 TRUST_PROXY=1            # сколько прокси перед rwmcp

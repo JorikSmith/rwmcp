@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { ADMIN_PORT } from './config.js';
-import { log, type OAuthServer } from './oauth.js';
+import { log } from './log.js';
+import type { OAuthServer } from './oauth.js';
 import type { Store } from './store.js';
 
 export async function startAdminServer(oauth: OAuthServer, store: Store): Promise<Server> {

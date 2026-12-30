@@ -103,7 +103,7 @@ function description(operation: OperationDescriptor): string {
     return parts.join('\n\n');
 }
 
-function text(value: string, isError = false, note?: string) {
+export function text(value: string, isError = false, note?: string) {
     const content = [{ type: 'text' as const, text: value }];
     if (note) content.push({ type: 'text' as const, text: note });
     return { content, ...(isError ? { isError } : {}) };
@@ -116,6 +116,43 @@ export function isDestructive(operation: OperationDescriptor): boolean {
     );
 }
 
+export function toolShape(
+    operation: OperationDescriptor,
+    components: ComponentSchemas,
+    options: ToolOptions,
+): Record<string, ZodTypeAny> {
+    const shape = inputShape(operation, components);
+    if (!options.redactSecrets) return shape;
+    return Object.fromEntries(
+        Object.entries(shape).map(([key, schema]) => [key, restoring(schema)]),
+    );
+}
+
+export async function callOperation(
+    client: PanelClient,
+    operation: OperationDescriptor,
+    input: OperationInput,
+    options: ToolOptions,
+) {
+    const redact = options.redactSecrets && !SECRET_PRODUCERS.has(operation.name);
+    try {
+        const result = await client.invoke(operation, input);
+        if (result === undefined) return text('Success (no content).');
+        const payload = redact ? redactSecrets(result) : result;
+        const output = JSON.stringify(payload, null, 2);
+        return text(
+            output,
+            false,
+            redact && output.includes(REDACTED_MARK) ? REDACTED_NOTE : undefined,
+        );
+    } catch (error) {
+        return text(
+            `Error: ${error instanceof Error ? error.message : 'Remnawave API request failed'}`,
+            true,
+        );
+    }
+}
+
 export function registerTools(
     server: McpServer,
     client: PanelClient,
@@ -126,20 +163,12 @@ export function registerTools(
     let count = 0;
     for (const operation of operations) {
         if (options.readOnly && operation.kind !== 'read') continue;
-        const redact = options.redactSecrets && !SECRET_PRODUCERS.has(operation.name);
 
         server.registerTool(
             operation.name,
             {
                 description: description(operation),
-                inputSchema: options.redactSecrets
-                    ? Object.fromEntries(
-                          Object.entries(inputShape(operation, components)).map(([key, schema]) => [
-                              key,
-                              restoring(schema),
-                          ]),
-                      )
-                    : inputShape(operation, components),
+                inputSchema: toolShape(operation, components, options),
                 annotations: {
                     title: operation.summary,
                     readOnlyHint: operation.kind === 'read',
@@ -147,24 +176,7 @@ export function registerTools(
                     openWorldHint: false,
                 },
             },
-            async (input: OperationInput) => {
-                try {
-                    const result = await client.invoke(operation, input);
-                    if (result === undefined) return text('Success (no content).');
-                    const payload = redact ? redactSecrets(result) : result;
-                    const output = JSON.stringify(payload, null, 2);
-                    return text(
-                        output,
-                        false,
-                        redact && output.includes(REDACTED_MARK) ? REDACTED_NOTE : undefined,
-                    );
-                } catch (error) {
-                    return text(
-                        `Error: ${error instanceof Error ? error.message : 'Remnawave API request failed'}`,
-                        true,
-                    );
-                }
-            },
+            (input: OperationInput) => callOperation(client, operation, input, options),
         );
         count += 1;
     }

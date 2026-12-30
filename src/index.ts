@@ -1,7 +1,8 @@
 import { runAdminCommand, startAdminServer } from './admin.js';
 import { loadConfig } from './config.js';
 import { startHttpServer } from './http.js';
-import { OAuthServer, log } from './oauth.js';
+import { log } from './log.js';
+import { OAuthServer } from './oauth.js';
 import { API_VERSION, OPERATIONS } from './operations.generated.js';
 import { checkPanel } from './panel.js';
 import { Store } from './store.js';
@@ -35,7 +36,8 @@ async function serve(): Promise<void> {
     log('started', {
         version: VERSION,
         api: API_VERSION,
-        tools: OPERATIONS.length,
+        operations: OPERATIONS.length,
+        compact_tools: config.compactTools,
         url: `${config.publicUrl}/mcp`,
         read_only: config.readOnly,
     });

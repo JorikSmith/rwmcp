@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { log } from './log.js';
 
 export interface Client {
     id: string;
@@ -79,7 +80,7 @@ export class Store {
 
     private save(): Promise<void> {
         const data = JSON.stringify(this.state, null, 2);
-        this.writing = this.writing.then(async () => {
+        this.writing = this.writing.catch(() => undefined).then(async () => {
             const temporary = `${this.file}.tmp`;
             await writeFile(temporary, data, { mode: 0o600 });
             await chmod(temporary, 0o600);
@@ -161,7 +162,9 @@ export class Store {
         const now = Date.now();
         if (now - grant.lastUsedAt < 60_000) return;
         grant.lastUsedAt = now;
-        void this.save();
+        this.save().catch((error) => {
+            log('save_failed', { error: error instanceof Error ? error.message : String(error) });
+        });
     }
 
     async deleteGrant(id: string): Promise<boolean> {

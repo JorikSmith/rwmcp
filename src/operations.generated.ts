@@ -1,6 +1,6 @@
 import type { OperationDescriptor } from './operations.js';
 
-export const API_VERSION = "3.4.4";
+export const API_VERSION = "3.4.11";
 
 export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
   "AddManyUsersToInternalSquadBodyDto": {
@@ -76,7 +76,7 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
       "email": {
         "type": "string",
         "format": "email",
-        "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
         "nullable": true
       },
       "tag": {
@@ -382,7 +382,7 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
           "email": {
             "type": "string",
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "nullable": true
           },
           "tag": {
@@ -1518,6 +1518,12 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
         "title": "Host Mapper",
         "markdownDescription": "Rewrites the config generated for this host, per client type.\n\nOperations run **after** the generator has finished, so they can change or remove anything it produced.\n\nThe source for `copy` is the raw inbound of the config profile this host belongs to, or the host itself when the path starts with `$host.`.\n\n> `to` is never checked against the target client. A misspelled key is written exactly like a real one."
       },
+      "includeInSrrRules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "internalSquads": {
         "type": "object",
         "properties": {
@@ -2225,14 +2231,14 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
         "nullable": true
       },
       "telegramId": {
-        "type": "number",
         "description": "Optional. Telegram user ID for notifications. Must be an integer.",
+        "type": "number",
         "nullable": true
       },
       "email": {
         "type": "string",
         "format": "email",
-        "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
         "description": "Optional. User email address. Must be a valid email format.",
         "nullable": true
       },
@@ -4785,6 +4791,12 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
         "title": "Host Mapper",
         "markdownDescription": "Rewrites the config generated for this host, per client type.\n\nOperations run **after** the generator has finished, so they can change or remove anything it produced.\n\nThe source for `copy` is the raw inbound of the config profile this host belongs to, or the host itself when the path starts with `$host.`.\n\n> `to` is never checked against the target client. A misspelled key is written exactly like a real one."
       },
+      "includeInSrrRules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "internalSquads": {
         "type": "object",
         "properties": {
@@ -6099,6 +6111,12 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
         "title": "Host Mapper",
         "markdownDescription": "Rewrites the config generated for this host, per client type.\n\nOperations run **after** the generator has finished, so they can change or remove anything it produced.\n\nThe source for `copy` is the raw inbound of the config profile this host belongs to, or the host itself when the path starts with `$host.`.\n\n> `to` is never checked against the target client. A misspelled key is written exactly like a real one."
       },
+      "includeInSrrRules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "internalSquads": {
         "type": "object",
         "properties": {
@@ -7159,7 +7177,7 @@ export const COMPONENT_SCHEMAS: Readonly<Record<string, unknown>> = {
       "email": {
         "type": "string",
         "format": "email",
-        "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
         "nullable": true
       },
       "hwidDeviceLimit": {
@@ -11102,7 +11120,7 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
         "description": "Email to filter users by",
         "schema": {
           "format": "email",
-          "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
           "type": "string"
         }
       },

@@ -5,7 +5,22 @@ export const FAVICON_PNG = Buffer.from(
     'base64',
 );
 
+export const FAVICON_ICO = icoFromPng(FAVICON_PNG);
+
 const FAVICON = `data:image/png;base64,${FAVICON_PNG.toString('base64')}`;
+
+function icoFromPng(png: Buffer): Buffer {
+    const header = Buffer.alloc(22);
+    header.writeUInt16LE(1, 2);
+    header.writeUInt16LE(1, 4);
+    header.writeUInt8(png.readUInt32BE(16) % 256, 6);
+    header.writeUInt8(png.readUInt32BE(20) % 256, 7);
+    header.writeUInt16LE(1, 10);
+    header.writeUInt16LE(32, 12);
+    header.writeUInt32LE(png.length, 14);
+    header.writeUInt32LE(header.length, 18);
+    return Buffer.concat([header, png]);
+}
 
 const TEXT = {
     ru: {
@@ -122,4 +137,19 @@ export function messagePage(lang: Lang, key: 'expired' | 'denied' | 'error', det
         title,
         `<h1>${escape(title)}</h1>${detail ? `<p class="muted">${escape(detail)}</p>` : ''}`,
     );
+}
+
+export function homePage(): string {
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remnawave MCP</title>
+<link rel="icon" href="/favicon.ico" sizes="192x192" type="image/x-icon">
+<link rel="icon" href="/favicon.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body><h1>Remnawave MCP</h1></body>
+</html>`;
 }

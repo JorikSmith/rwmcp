@@ -5,6 +5,10 @@ const SECRET_KEYS = new Set(
         'privateKey',
         'secretKey',
         'password',
+        'pass',
+        'psk',
+        'preSharedKey',
+        'decryption',
         'secret',
         'token',
         'apiKey',
@@ -32,6 +36,8 @@ const MAX_SECRETS = 100_000;
 const LINK_USERINFO = /\b([a-z][a-z0-9+.-]*:\/\/)([^\s@/"'?#]+)@/gi;
 const LINK_PAYLOAD = /\b((?:vmess|ss):\/\/)([A-Za-z0-9+/=_-]{16,})(?=$|[#\s"'])/gi;
 
+const PEM_PRIVATE_KEY = /^\s*-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+
 const salt = randomBytes(16);
 const byId = new Map<string, string>();
 const byValue = new Map<string, string>();
@@ -53,6 +59,7 @@ function placeholder(secret: string): string {
 }
 
 function redactString(value: string): string {
+    if (PEM_PRIVATE_KEY.test(value)) return placeholder(value);
     if (byValue.has(value)) return placeholder(value);
     for (const secret of restored) {
         for (const form of new Set([secret, encodeURIComponent(secret)])) {
@@ -69,12 +76,21 @@ function redactString(value: string): string {
 
 export function redactSecrets(value: unknown): unknown {
     if (typeof value === 'string') return redactString(value);
-    if (Array.isArray(value)) return value.map(redactSecrets);
+    if (Array.isArray(value)) {
+        if (
+            value.length > 1 &&
+            value.every((item) => typeof item === 'string') &&
+            PEM_PRIVATE_KEY.test(value[0])
+        ) {
+            return [placeholder(value.join('\n'))];
+        }
+        return value.map(redactSecrets);
+    }
     if (value && typeof value === 'object') {
         const out: Record<string, unknown> = {};
         for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
             out[key] =
-                SECRET_KEYS.has(key.toLowerCase()) && typeof item === 'string' && item.length > 0
+                SECRET_KEYS.has(key.toLowerCase()) && typeof item === 'string' && item.length > 0 && item !== 'none'
                     ? placeholder(item)
                     : redactSecrets(item);
         }
@@ -99,7 +115,14 @@ export function restoreSecrets(value: unknown): unknown {
                       'read the object again and use the new placeholder.',
         );
     }
-    if (Array.isArray(value)) return value.map(restoreSecrets);
+    if (Array.isArray(value)) {
+        return value.flatMap((item) => {
+            const real = restoreSecrets(item);
+            return real !== item && typeof real === 'string' && PEM_PRIVATE_KEY.test(real)
+                ? real.split('\n')
+                : [real];
+        });
+    }
     if (value && typeof value === 'object') {
         return Object.fromEntries(
             Object.entries(value as Record<string, unknown>).map(([key, item]) => [

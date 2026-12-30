@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { registerCompactTools } from './compact.js';
 import type { Config } from './config.js';
-import { log, type OAuthServer } from './oauth.js';
-import { FAVICON_PNG } from './pages.js';
+import { log } from './log.js';
+import type { OAuthServer } from './oauth.js';
+import { FAVICON_ICO, FAVICON_PNG, homePage } from './pages.js';
 import { API_VERSION, COMPONENT_SCHEMAS, OPERATIONS } from './operations.generated.js';
 import { PanelClient } from './panel.js';
 import type { Grant } from './store.js';
@@ -42,6 +44,7 @@ function header(request: IncomingMessage, name: string): string | undefined {
 
 function createMcpServer(config: Config, panel: PanelClient, grant: Grant): McpServer {
     const readOnly = config.readOnly || grant.readOnly;
+    const compact = config.compactTools;
     const server = new McpServer(
         {
             name: 'rwmcp',
@@ -51,12 +54,16 @@ function createMcpServer(config: Config, panel: PanelClient, grant: Grant): McpS
         },
         {
             instructions:
-                `Tools for the Remnawave panel API ${API_VERSION}. Each tool is one API endpoint. ` +
+                `Tools for the Remnawave panel API ${API_VERSION}. ` +
+                (compact
+                    ? 'Find an operation with search, then run it with the tool named in the result. '
+                    : 'Each tool is one API endpoint. ') +
                 'A 403 error means the panel API token has no scope for that endpoint.' +
                 (readOnly ? ' This connection is read-only.' : ''),
         },
     );
-    registerTools(server, panel, OPERATIONS, COMPONENT_SCHEMAS, {
+    const register = compact ? registerCompactTools : registerTools;
+    register(server, panel, OPERATIONS, COMPONENT_SCHEMAS, {
         readOnly,
         redactSecrets: config.redactSecrets,
     });
@@ -134,7 +141,13 @@ export async function startHttpServer(config: Config, oauth: OAuthServer): Promi
     };
 
     const httpServer = createServer(async (request, response) => {
-        const url = new URL(request.url ?? '/', 'http://localhost');
+        let url: URL;
+        try {
+            url = new URL(request.url ?? '/', 'http://localhost');
+        } catch {
+            sendJson(response, 400, { error: 'Invalid URL' });
+            return;
+        }
         try {
             if (request.method === 'OPTIONS') {
                 response.writeHead(204, CORS_HEADERS);
@@ -145,11 +158,17 @@ export async function startHttpServer(config: Config, oauth: OAuthServer): Promi
 
             if (url.pathname === '/healthz') return sendJson(response, 200, { status: 'ok' });
             if (url.pathname === '/favicon.png' || url.pathname === '/favicon.ico') {
+                const ico = url.pathname === '/favicon.ico';
                 response.writeHead(200, {
-                    'Content-Type': 'image/png',
+                    'Content-Type': ico ? 'image/x-icon' : 'image/png',
                     'Cache-Control': 'public, max-age=86400',
                 });
-                response.end(FAVICON_PNG);
+                response.end(ico ? FAVICON_ICO : FAVICON_PNG);
+                return;
+            }
+            if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
+                response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+                response.end(homePage());
                 return;
             }
             if (url.pathname === '/mcp') return await handleMcp(request, response);

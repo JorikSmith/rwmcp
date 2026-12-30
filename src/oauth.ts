@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Config } from './config.js';
+import { log } from './log.js';
 import { approvalPage, messagePage, pickLang } from './pages.js';
 import { pkceChallenge, randomId, safeEqual, type Client, type Grant, type Store } from './store.js';
 
@@ -49,10 +50,6 @@ class OAuthError extends Error {
     ) {
         super(message);
     }
-}
-
-export function log(event: string, fields: Record<string, unknown> = {}): void {
-    process.stderr.write(`${JSON.stringify({ time: new Date().toISOString(), event, ...fields })}\n`);
 }
 
 function isLoopback(uri: URL): boolean {

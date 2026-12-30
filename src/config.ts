@@ -5,6 +5,7 @@ export interface Config {
     panelHeaders: Record<string, string>;
     readOnly: boolean;
     redactSecrets: boolean;
+    compactTools: boolean;
     dataDir: string;
     trustProxy: number;
     port: number;
@@ -67,6 +68,7 @@ export function loadConfig(env: Env = process.env): Config {
         panelHeaders,
         readOnly: flag(env, 'READ_ONLY', false),
         redactSecrets: flag(env, 'REDACT_SECRETS', true),
+        compactTools: flag(env, 'COMPACT_TOOLS', false),
         dataDir: env.DATA_DIR?.trim() || '/data',
         trustProxy: integer(env, 'TRUST_PROXY', 1),
         port,
